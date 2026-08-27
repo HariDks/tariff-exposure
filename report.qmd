@@ -48,7 +48,7 @@ library(RColorBrewer)
 
 # Abstract {.unnumbered}
 
-This paper asks how the 2025 U.S. tariff regime is distributed geographically and whether high-exposure areas have seen different labor market outcomes. I build a county-level tariff exposure index using BLS Quarterly Census of Employment and Wages (QCEW) data and effective tariff rates computed from USITC HS-6 customs records, accessed through the PIIE Working Paper 25-13 replication file. The geography is clustered: the industrial Midwest forms a hot spot, with a global Moran's I of 0.354 (p < 0.001) and 60 hot-spot commuting zones identified by LISA. A cross-sectional spatial regression on pre-tariff ACS unemployment finds no significant relationship between exposure and unemployment, which serves as a balance test for the panel design that follows. A two-way fixed effects difference-in-differences on monthly BLS LAUS data from January 2024 through June 2026 finds no detectable change during the April to August 2025 announcement window (+0.03 percentage points per pp of exposure, p = 0.39). After the tariffs took effect in August 2025 the effect is −0.24 pp per pp (p < 0.001), giving a net post-implementation effect of −0.21. A three-phase specification that adds the February 2026 *Learning Resources v. Trump* ruling finds no detectable change after the decision (+0.01 pp per pp, p = 0.67), so the protective effect persisted through the first five post-ruling months. The result survives labor-force weighting, demographic adjustment, a placebo test, and Conley spatial standard errors out to a 500 km cutoff, and it holds at the county level. A decile-by-decile estimate confirms the effect scales with exposure and does not reject the linear specification used here. A formal test rejects parallel pre-trends (*p* < 0.001): high-exposure regions were already on a rising relative unemployment path before the tariffs. That drift runs opposite to the estimated effect, and allowing exposure its own linear time trend strengthens the post-implementation estimate to −0.30 pp per pp rather than weakening it, so the headline figure reported here is the conservative one. The pattern fits the standard protectionist story: when imports become more expensive, manufacturing-heavy regions absorb the resulting demand and unemployment falls there in the short run.
+This paper asks how the 2025 U.S. tariff regime is distributed geographically and whether high-exposure areas have seen different labor market outcomes. I build a county-level tariff exposure index using BLS Quarterly Census of Employment and Wages (QCEW) data and effective tariff rates computed from USITC HS-6 customs records, accessed through the PIIE Working Paper 25-13 replication file. The geography is clustered: the industrial Midwest forms a hot spot, with a global Moran's I of 0.354 (p < 0.001) and 60 hot-spot commuting zones identified by LISA. A cross-sectional spatial regression on pre-tariff ACS unemployment finds no significant relationship between exposure and unemployment, which serves as a balance test for the panel design that follows. A two-way fixed effects difference-in-differences on monthly BLS LAUS data from January 2024 through June 2026 finds no detectable change during the April to August 2025 announcement window (+0.03 percentage points per pp of exposure, p = 0.39). After the tariffs took effect in August 2025 the effect is −0.24 pp per pp (p < 0.001), giving a net post-implementation effect of −0.21. A three-phase specification that adds the February 2026 *Learning Resources v. Trump* ruling finds no detectable change after the decision (+0.01 pp per pp, p = 0.67), so the protective effect persisted through the first five post-ruling months. The result survives labor-force weighting, demographic adjustment, a placebo test, and Conley spatial standard errors out to a 500 km cutoff, and it holds at the county level. A decile-by-decile estimate confirms the effect scales with exposure and does not reject the linear specification used here. Identification is the weak point and the report treats it as such. A formal test rejects parallel pre-trends (*p* < 0.001): high-exposure regions were already on a rising relative unemployment path before the tariffs. That drift runs opposite to the estimated effect, and allowing exposure its own linear time trend strengthens the post-implementation estimate to −0.30 pp per pp rather than weakening it. A Rambachan-Roth sensitivity analysis is less forgiving, with a breakdown value of 0.25, meaning the effect is no longer distinguishable from zero once post-treatment violations are allowed to reach a quarter of the largest violation visible in the pre-period. The association is therefore large, precise, and robust to every inference-based check applied here, while its causal interpretation rests on an assumption about pre-existing trends that these data cannot establish. Read that way, the pattern is consistent with the standard protectionist story, in which manufacturing-heavy regions absorb demand when imports become more expensive and unemployment falls there in the short run.
 
 # Introduction
 
@@ -442,7 +442,38 @@ The effect does not weaken. It strengthens, from −0.25 to −0.30 pp per pp, a
 
 The reading is that the naive specification understates the protective effect, because part of it is absorbed by a pre-existing upward drift in high-exposure regions. The baseline is reported as the headline throughout this report because it is the more conservative of the two, but the trend-controlled estimate is the one with the better claim to identification. A reader who prefers the larger estimate has a defensible basis for it.
 
-This does not fully rescue the design. A linear trend is an assumption of its own, and a non-linear differential path would not be absorbed by it. A sensitivity analysis in the style of Rambachan and Roth, which asks how large a violation would have to be before the result disappears, would be the rigorous next step and is beyond what this report does.
+This does not fully rescue the design. A linear trend is an assumption of its own, and a non-linear differential path would not be absorbed by it. The next section drops the assumption entirely and asks how large a violation the result can tolerate.
+
+### How large a violation would break the result?
+
+Controlling for a trend answers the question "what if the differential path is linear?". @rambachan2023 ask a harder and more useful one. Rather than assuming parallel trends holds, or assuming the violation takes a particular shape, assume it is bounded by some amount and ask how large that amount can get before the effect is no longer distinguishable from zero. That threshold is the breakdown value.
+
+The relative-magnitudes version bounds the post-treatment violation as a multiple, `Mbar`, of the largest violation actually visible in the pre-period. This is self-calibrating, which is its appeal: there is no need to invent units for how bad the bias could be, because the data supply the scale. `Mbar = 0` is exact parallel trends. `Mbar = 1` allows the post-treatment violation to be as large as the worst one already observed before treatment.
+
+```{r tbl-honestdid}
+#| label: tbl-honestdid
+#| tbl-cap: "Robust confidence sets under bounded violations of parallel trends (Rambachan and Roth, relative magnitudes)."
+read_csv(here("output", "tables", "20_honestdid_sensitivity.csv"),
+         show_col_types = FALSE) |>
+  transmute(Target = target,
+            Mbar,
+            `Lower` = round(lb, 3),
+            `Upper` = round(ub, 3),
+            `Excludes zero` = ifelse(excludes_zero, "yes", "no")) |>
+  kable()
+```
+
+**The breakdown value is 0.25.** The result holds under exact parallel trends and fails once the post-treatment violation is allowed to reach a quarter of the largest pre-treatment one. This is a low threshold, and it is the same whether the target is the ten-month average post-implementation effect or a single month, so it is not an artifact of averaging over a long window.
+
+That is an unfavourable answer and it is reported as such. Three things are worth saying about how to read it.
+
+First, it constrains the causal claim, not the estimate. The association is large and precisely measured. Every inference-based check in this report passes, including Conley standard errors, weighting, demographic adjustment, and the county-level replication. What fails is the argument that the association is caused by the tariffs rather than by whatever was already moving high-exposure regions before they arrived.
+
+Second, part of the reason the bound is tight is noise rather than bias. The monthly event-study coefficients have standard errors between 0.03 and 0.11, which is the same order as the month-to-month pre-period movements used to calibrate `Mbar`. The method treats an imprecisely estimated wiggle and a genuine differential trend identically. Aggregating the event study to quarters would reduce this, and is the natural next step.
+
+Third, the bounds widen with the horizon because a per-period allowance compounds. A smoothness restriction, which bounds curvature rather than level changes, is worse still here: curvature compounds quadratically and produces intervals of roughly ±11 over fifteen post-periods, which are too wide to be informative about anything.
+
+The honest summary is that this design identifies a large, robust, and precisely estimated association between tariff exposure and falling unemployment after implementation, and that the causal reading of it rests on an assumption about pre-existing trends that the data cannot support on their own. A reader willing to grant that the differential trend is approximately linear has a strong result. A reader unwilling to grant it does not.
 
 ### Robustness of the DiD result
 
@@ -723,13 +754,17 @@ After implementation the picture changes. High-exposure CZs experienced signific
 
 The February 2026 ruling did not reverse this within the window observed here. That is the more surprising result, since the decision restricted the policy that produced the effect. Two readings are consistent with it. Labor markets may simply adjust more slowly than five months, so that firms which retained workers under the tariffs have not yet revisited that decision. Alternatively the ruling may have been partial enough that the exposure-weighted incentive facing these regions did not change much. Distinguishing between the two would require both a longer post-ruling panel and an exposure measure rebuilt from post-ruling tariff schedules rather than held fixed at its 2025 value, which is beyond what this report can settle.
 
+A note on how strongly to read all of this. The association between tariff exposure and falling unemployment after implementation is large, precisely estimated, and survives every robustness check applied here that concerns measurement or inference. What it does not survive is the sensitivity analysis that concerns identification. High-exposure regions were already moving differently before the policy arrived, and the data cannot separate the part of the post-implementation divergence caused by the tariffs from the part that was already underway. The protectionist mechanism described above remains the most natural explanation for the pattern, and this report does not demonstrate that it is the correct one.
+
 The bivariate Moran's I result fits this interpretation. Because high-exposure CZs are not located near chronically distressed regions, their regional environments were healthy enough to absorb the post-implementation conditions.
 
 ## Limitations
 
 There are seven things worth flagging about the analysis.
 
-First and most seriously, parallel pre-trends are rejected. High-exposure commuting zones were on a rising relative unemployment path before the tariffs, at about 0.013 pp per month, and a joint test of the pre-treatment event-study coefficients rejects at *p* < 0.001. This is the identifying assumption of the design, so a reader is entitled to treat every causal statement here with corresponding caution. What keeps the finding standing is that the drift runs opposite to the estimated effect and that controlling for it directly strengthens rather than weakens the result. A linear trend control is itself an assumption, and a differential path that is not linear would not be absorbed by it.
+First and most seriously, parallel pre-trends are rejected. High-exposure commuting zones were on a rising relative unemployment path before the tariffs, at about 0.013 pp per month, and a joint test of the pre-treatment event-study coefficients rejects at *p* < 0.001. This is the identifying assumption of the design, so every causal statement in this report should be read with that in mind. Two things partially offset it. The drift runs opposite to the estimated effect, so it biases against the finding rather than producing it, and controlling for it directly strengthens the result rather than weakening it.
+
+That defence depends on the differential path being approximately linear. The @rambachan2023 sensitivity analysis drops that assumption and returns a breakdown value of 0.25, which is low. Taken together, the honest position is that this report establishes a large and precisely estimated association and does not establish causation. Closing that gap would need either a longer and cleaner pre-period, a quarterly event study with less sampling noise, or a source of variation in exposure that is plausibly unrelated to whatever was already moving these regions.
 
 Second, the 2025 tariffs were designed to protect domestic manufacturing employment. The DiD partially measures the effect of a policy designed to help manufacturing employment, so the estimate captures the intended mechanism rather than validating tariffs as a general welfare policy.
 
@@ -745,7 +780,9 @@ Seventh, at finer industry resolutions than NAICS-2, the chapter-based HS to NAI
 
 ## Future work
 
-Three extensions were flagged in an earlier draft of this report. Two are now incorporated. Conley spatial standard errors are reported alongside the clustered ones, and the linearity assumption behind the continuous-treatment specification is checked decile by decile. The *Learning Resources* ruling is estimated as a third phase, though on a five-month window rather than the longer one that would settle it.
+Three extensions were flagged in an earlier draft of this report. Two are now incorporated. Conley spatial standard errors are reported alongside the clustered ones, and the linearity assumption behind the continuous-treatment specification is checked decile by decile. The *Learning Resources* ruling is estimated as a third phase, though on a five-month window rather than the longer one that would settle it. A Rambachan-Roth sensitivity analysis, listed in that draft as out of scope, is now included and is the least comfortable result in the report.
+
+The clearest priority now is a **quarterly event study**. The sensitivity bounds above are wide partly because monthly commuting-zone unemployment is noisy, so the pre-period variation used to calibrate them mixes genuine differential trends with sampling error. Aggregating to quarters would cut that noise and shorten the effective horizon from fifteen periods to five, which is where the compounding does most of its damage. This would not manufacture a stronger result, but it would produce a more informative bound on the one that exists.
 
 What remains is worth doing. A spatial panel error model would go further than Conley standard errors by modelling the spatial dependence rather than only correcting inference for it, at the cost of a heavier specification whose CZ fixed effects already absorb much of the time-invariant spatial structure. The full Callaway-Sant'Anna continuous-treatment estimator [@callaway2024continuous] would improve on the decile approximation used here, although it identifies dose-specific effects against genuinely untreated units and only 21 of the 564 commuting zones have effectively zero exposure, so the resulting estimates would be imprecise. The most valuable extension is simply time. Revisiting the third phase once a year of post-ruling data exists would turn a bounded null into a real estimate, and would also allow the exposure measure to be rebuilt from post-ruling tariff schedules.
 
@@ -774,6 +811,7 @@ source("R/16_bivariate_moran.R")
 source("R/17_revision_check.R")     # optional: needs both LAUS vintages
 source("R/18_did_three_phase.R")
 source("R/19_dose_response.R")
+source("R/20_honest_did.R")     # slow: solves a linear program per grid point
 quarto::quarto_render("report.qmd")
 ```
 
