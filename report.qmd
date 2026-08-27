@@ -48,7 +48,7 @@ library(RColorBrewer)
 
 # Abstract {.unnumbered}
 
-This paper asks how the 2025 U.S. tariff regime is distributed geographically and whether high-exposure areas have seen different labor market outcomes. I build a county-level tariff exposure index using BLS Quarterly Census of Employment and Wages (QCEW) data and effective tariff rates computed from USITC HS-6 customs records, accessed through the PIIE Working Paper 25-13 replication file. The geography is clustered: the industrial Midwest forms a hot spot, with a global Moran's I of 0.354 (p < 0.001) and 60 hot-spot commuting zones identified by LISA. A cross-sectional spatial regression on pre-tariff ACS unemployment finds no significant relationship between exposure and unemployment, which serves as a balance test for the panel design that follows. A two-way fixed effects difference-in-differences on monthly BLS LAUS data from January 2024 through February 2026 finds a small unemployment increase during the April to August 2025 announcement window (+0.11 percentage points per pp of exposure, p = 0.04). After the tariffs took effect in August 2025, the sign flips and the post-implementation effect is −0.30 pp per pp (p < 0.001). The post-implementation result survives three robustness checks (labor-force weighting, demographic adjustment, and a placebo test) and holds up at the county level too. The pattern fits the standard protectionist story: when imports become more expensive, manufacturing-heavy regions absorb the resulting demand and unemployment falls there in the short run.
+This paper asks how the 2025 U.S. tariff regime is distributed geographically and whether high-exposure areas have seen different labor market outcomes. I build a county-level tariff exposure index using BLS Quarterly Census of Employment and Wages (QCEW) data and effective tariff rates computed from USITC HS-6 customs records, accessed through the PIIE Working Paper 25-13 replication file. The geography is clustered: the industrial Midwest forms a hot spot, with a global Moran's I of 0.354 (p < 0.001) and 60 hot-spot commuting zones identified by LISA. A cross-sectional spatial regression on pre-tariff ACS unemployment finds no significant relationship between exposure and unemployment, which serves as a balance test for the panel design that follows. A two-way fixed effects difference-in-differences on monthly BLS LAUS data from January 2024 through June 2026 finds no detectable change during the April to August 2025 announcement window (+0.03 percentage points per pp of exposure, p = 0.39). After the tariffs took effect in August 2025 the effect is −0.24 pp per pp (p < 0.001), giving a net post-implementation effect of −0.21. A three-phase specification that adds the February 2026 *Learning Resources v. Trump* ruling finds no detectable change after the decision (+0.01 pp per pp, p = 0.67), so the protective effect persisted through the first five post-ruling months. The result survives labor-force weighting, demographic adjustment, a placebo test, and Conley spatial standard errors out to a 500 km cutoff, and it holds at the county level. A decile-by-decile estimate confirms the effect scales with exposure and does not reject the linear specification used here. A formal test rejects parallel pre-trends (*p* < 0.001): high-exposure regions were already on a rising relative unemployment path before the tariffs. That drift runs opposite to the estimated effect, and allowing exposure its own linear time trend strengthens the post-implementation estimate to −0.30 pp per pp rather than weakening it, so the headline figure reported here is the conservative one. The pattern fits the standard protectionist story: when imports become more expensive, manufacturing-heavy regions absorb the resulting demand and unemployment falls there in the short run.
 
 # Introduction
 
@@ -56,7 +56,7 @@ The 2025 U.S. tariff regime moved in three steps. The Trump administration annou
 
 This report builds a county-level tariff exposure index that follows the shift-share approach from @bartik1991, which is the workhorse method in modern trade economics [@autor2013china]. The analysis is done at the commuting-zone level for the main results, because labor markets cross county boundaries [@tolbert1996]. I then re-run the cross-section at the county level as a robustness check on the choice of spatial unit, which is what the Modifiable Areal Unit Problem (MAUP) literature recommends.
 
-The empirical strategy has two stages. The first stage is a cross-sectional spatial regression of pre-tariff unemployment on exposure. The point is to check whether high-exposure regions were already different from low-exposure regions before the policy took effect. The second stage is a panel difference-in-differences on monthly unemployment from January 2024 through February 2026, which estimates whether unemployment in high-exposure regions diverged from unemployment in low-exposure regions after the announcement and after implementation.
+The empirical strategy has two stages. The first stage is a cross-sectional spatial regression of pre-tariff unemployment on exposure. The point is to check whether high-exposure regions were already different from low-exposure regions before the policy took effect. The second stage is a panel difference-in-differences on monthly unemployment from January 2024 through June 2026, which estimates whether unemployment in high-exposure regions diverged from unemployment in low-exposure regions after the announcement, after implementation, and after the February 2026 ruling.
 
 # Data
 
@@ -69,7 +69,7 @@ data_sources <- tribble(
   "USDA ERS",                       "Commuting-zone delineations (county → CZ crosswalk)",              "2020",
   "BLS QCEW",                       "County × NAICS employment (near-census of US wage employment)",    "2024 Q4",
   "PIIE WP25-13 replication",       "HS-6 monthly Calculated Duties and CIF Import Value (USITC)",      "2025–2026",
-  "BLS LAUS",                       "Monthly county labor force and unemployment",                       "2024.01–2026.02",
+  "BLS LAUS",                       "Monthly county labor force and unemployment",                       "2024.01–2026.06",
   "US Census ACS (via `tidycensus`)", "County demographics and cross-sectional unemployment",            "2019–2023 5-year"
 )
 kable(data_sources)
@@ -85,7 +85,9 @@ The PIIE WP25-13 replication file holds HS-6 monthly Calculated Duties and CIF I
 
 County polygons came from Census TIGER through tigris. I dropped Alaska, Hawaii, and the U.S. territories (state FIPS codes 02, 15, 60, 66, 69, 72, 78) because USDA commuting zones do not cover them consistently. The remaining 3,109 counties were reprojected to Albers Equal-Area Conic (EPSG:5070) because area-preserving projection is required for the share-weighting and the spatial neighborhood calculations. Commuting zones were built by dissolving counties through the USDA 2020 crosswalk: counties were joined to their CZ ID and `sf::summarise()` unioned the geometries within each group.
 
-The BLS LAUS time-series file is 332 MB of pipe-delimited text. I filtered to county-level series (area_type_code F), kept only monthly observations (period not M13), and pulled the three measures I needed: unemployment rate (measure code 03), unemployment count (04), and labor force (06). I dropped October 2025 because only 78 of 3,221 counties reported in the source for that month (a real data gap in the BLS release, not a pipeline bug). I also dropped March 2026 because only 3 counties were in the preliminary release. County-month observations were aggregated to CZ-month by summing the count variables and recomputing the unemployment rate as total unemployed divided by total labor force within each CZ-month cell.
+The BLS LAUS time-series file is 332 MB of pipe-delimited text. I filtered to county-level series (area_type_code F), kept only monthly observations (period not M13), and pulled the three measures I needed: unemployment rate (measure code 03), unemployment count (04), and labor force (06). I dropped October 2025 because only 78 of 3,221 counties reported in the source for that month. This is a real gap in the BLS release rather than a pipeline bug, and it has not been filled in subsequent releases. I also dropped July 2026, which had only 3 counties in the preliminary release at the time of writing. The panel is restricted to the lower 48 using the same state FIPS exclusions applied to the polygons, so the panel and the cross-section run on the same 564 commuting zones. Puerto Rico alone would otherwise have added 78 municipios to the panel while being absent from every map and every spatial statistic in the report. County-month observations were aggregated to CZ-month by summing the count variables and recomputing the unemployment rate as total unemployed divided by total labor force within each CZ-month cell.
+
+The LAUS file used here was downloaded in August 2026, after the annual BLS benchmark revision restated 2025. That revision matters because it lands on the treatment window. Comparing the current vintage against the file used for an earlier draft, roughly 40% of county-months changed, some by as much as 0.7 pp. Section [Robustness to the data vintage] shows that the revision does not correlate with tariff exposure, which is the condition under which it leaves the DiD estimate alone.
 
 ACS county estimates for 2019-2023 came through the tidycensus API. Aggregating from counties to commuting zones requires care: rate variables (unemployment rate, percent college-educated, percent white) were recomputed from the raw counts rather than averaged across counties. Median household income was aggregated as a population-weighted average, dropping county observations with missing income before computing the weighted mean to keep the numerator and denominator aligned.
 
@@ -169,9 +171,13 @@ $$\text{Unemp}_j = \beta_0 + \beta_1 \text{Exposure}_j + \beta_2 \text{College}_
 
 The DiD specification is two-way fixed effects with cluster-robust standard errors at the CZ level:
 
-$$\text{Unemp}_{jt} = \alpha_j + \gamma_t + \beta_1 (\text{Exposure}_j \times \text{Post}^{\text{Apr}}_t) + \beta_2 (\text{Exposure}_j \times \text{Post}^{\text{Aug}}_t) + \varepsilon_{jt}$$
+$$\text{Unemp}_{jt} = \alpha_j + \gamma_t + \beta_1 (\text{Exposure}_j \times \text{Post}^{\text{Apr}}_t) + \beta_2 (\text{Exposure}_j \times \text{Post}^{\text{Aug}}_t) + \beta_3 (\text{Exposure}_j \times \text{Post}^{\text{Rule}}_t) + \varepsilon_{jt}$$
 
-The CZ fixed effects $\alpha_j$ absorb everything that is constant over time within a CZ, like its industry mix and demographic structure. The month fixed effects $\gamma_t$ absorb everything that hits the country at the same time, like the national business cycle and seasonality. The identifying assumption is parallel trends, which I check visually using the pre-treatment period from January 2024 through March 2025. Two months are dropped from the panel. October 2025 only has 78 of 3,221 counties reported in the BLS source file, a real data gap. March 2026 has only 3 counties, since it was the preliminary release. The remaining 25 months give 14,950 CZ-month observations.
+The three post indicators are cumulative step dummies, so the coefficients are incremental. $\beta_1$ is the change at announcement, $\beta_2$ is the further change once the tariffs took effect, and $\beta_3$ is the further change after the February 2026 ruling. The effect prevailing in any regime is the running sum. The main results below report the two-event version first, for comparability with the earlier draft, then add the third phase.
+
+The CZ fixed effects $\alpha_j$ absorb everything that is constant over time within a CZ, like its industry mix and demographic structure. The month fixed effects $\gamma_t$ absorb everything that hits the country at the same time, like the national business cycle and seasonality. The identifying assumption is parallel trends, which I check visually using the pre-treatment period from January 2024 through March 2025. One month is dropped from the panel: October 2025 has only 78 of 3,221 counties in the BLS source file. The remaining 29 months across 564 commuting zones give 16,356 CZ-month observations.
+
+Clustering at the CZ level assumes errors are correlated within a commuting zone and independent across them. The Moran's I results in this report say that assumption is false, since neighbouring CZs move together. I therefore report Conley standard errors alongside the clustered ones. These let the correlation between two CZs decay with the distance between their centroids rather than stopping at a boundary. Point estimates are unaffected. Only the standard errors change, and they widen.
 
 # Results
 
@@ -326,7 +332,7 @@ Tariff exposure is not significantly related to pre-tariff unemployment once the
 
 ## Difference-in-differences
 
-The parallel-trends check (@fig-parallel) shows the four exposure quartiles tracking closely throughout January 2024 to March 2025. The four lines stay within about 0.5 pp of each other and share the same seasonal pattern. After the August 2025 implementation, the lines start to spread apart, and the highest-exposure quartile ends up at lower unemployment than the third quartile.
+The parallel-trends check (@fig-parallel) shows the four exposure quartiles tracking closely throughout January 2024 to March 2025. The lines stay within about 0.5 pp of each other and share the same seasonal pattern, including the January spike that shows up in all four. The highest-exposure quartile sits slightly below the others for the whole pre-period, which is a level difference that the CZ fixed effects absorb and not a trend difference. What matters for the design is that the lines move together, which they do. After the August 2025 implementation the gap widens, and the highest-exposure quartile runs roughly 0.5 to 0.7 pp below the other three for the rest of the panel.
 
 ![Parallel-trends check: mean unemployment by tariff exposure quartile, monthly.](output/figures/06a_parallel_trends.png){#fig-parallel}
 
@@ -359,11 +365,84 @@ etable(did_apr, did_aug, did_both,
        fitstat = c("n", "r2", "wr2"))
 ```
 
-During the April to July 2025 window, when tariffs had been announced but were not yet in effect, high-exposure CZs experienced +0.11 pp of unemployment per pp of exposure (*p* = 0.04). After implementation in August 2025, the additional effect was −0.30 pp per pp (*p* < 0.001). The net post-implementation effect is +0.11 − 0.30 = −0.19 pp per pp. A typical high-exposure CZ has an exposure of roughly 2.0 pp, which implies the model predicts about 0.4 pp lower unemployment than it would otherwise have had.
+During the April to July 2025 window, when tariffs had been announced but were not yet in effect, the estimate is +0.03 pp of unemployment per pp of exposure and is not statistically distinguishable from zero (*p* = 0.39). After implementation in August 2025, the additional effect was −0.24 pp per pp (*p* < 0.001). The net post-implementation effect is +0.03 − 0.24 = −0.21 pp per pp. A typical high-exposure CZ has an exposure of roughly 2.0 pp, which implies the model predicts about 0.42 pp lower unemployment than it would otherwise have had.
 
-The event study (@fig-event-study) supports the same story. The pre-treatment coefficients sit around zero with confidence intervals that include zero, which validates parallel trends. The announcement window shows a small positive bump. The post-implementation period shows a sustained negative effect that lasts through February 2026.
+An earlier draft of this report, built on the pre-benchmark data vintage and on a panel that included Puerto Rico, Alaska and Hawaii, reported a positive announcement-window effect of +0.11 pp that reached conventional significance (*p* = 0.04). That coefficient does not survive either correction. Restricting the panel to the lower 48 accounts for most of the change, which says the announcement-window result was being carried by commuting zones that the spatial half of the analysis never included. The post-implementation effect is nearly unchanged across both corrections and is the finding this report rests on.
+
+The event study (@fig-event-study) shows a sustained negative effect through June 2026, the last month in the panel, and it appears immediately after implementation rather than drifting in gradually.
+
+The pre-treatment coefficients, however, do not sit at zero. The four earliest months of 2024 are significantly below the March 2025 reference, and the series climbs toward zero as it approaches treatment. This is a parallel-trends problem and it is treated as such in the next section rather than waved past.
 
 ![Event study: monthly differential unemployment effect per pp of tariff exposure.](output/figures/06b_event_study.png){#fig-event-study}
+
+### Parallel trends, and what happens when it fails
+
+Parallel trends is the identifying assumption of this design, so it deserves a test rather than a glance at a figure. The event-study coefficients give one directly: if the assumption holds, the pre-treatment coefficients should be jointly indistinguishable from zero.
+
+```{r pretrend-test}
+#| label: pretrend-test
+df_es <- df_panel |>
+  mutate(mr = as.integer(round(as.numeric(
+           difftime(date, ymd("2025-03-01"), units = "days")) / 30.44)),
+         mr = factor(mr))
+
+es_fit <- feols(unemp_rate ~ i(mr, exposure_pp, ref = "0") | cz20 + date,
+                data = df_es, cluster = ~cz20)
+
+w <- wald(es_fit, "mr::-", print = FALSE)
+
+es_pre <- broom::tidy(es_fit) |>
+  mutate(k = as.integer(stringr::str_extract(term, "-?[0-9]+"))) |>
+  filter(k < 0) |>
+  mutate(excludes_zero = abs(estimate) > 1.96 * std.error)
+
+cat(sprintf("Joint test of %d pre-treatment coefficients: F = %.2f, p = %.2g\n",
+            w$df1, w$stat, w$p))
+cat(sprintf("Pre-treatment coefficients whose 95%% CI excludes zero: %d of %d\n",
+            sum(es_pre$excludes_zero), nrow(es_pre)))
+
+pre_slope <- lm(estimate ~ k, data = es_pre, weights = 1 / es_pre$std.error^2)
+cat(sprintf("Linear pre-trend: %+.4f pp per month (p = %.2g)\n",
+            coef(pre_slope)[["k"]], summary(pre_slope)$coefficients["k", "Pr(>|t|)"]))
+```
+
+The joint test rejects (*F* = 4.21, *p* < 0.001). Five of the fourteen pre-treatment coefficients have confidence intervals excluding zero, concentrated in the first four months of 2024. Fitting a line through the pre-treatment coefficients gives a slope of +0.013 pp per month (*p* < 0.001). High-exposure commuting zones were already on a rising relative unemployment path before the tariffs existed.
+
+Reporting this matters more than the usual robustness check, because a failed parallel-trends test undercuts the causal reading of everything above. Two things make the situation recoverable.
+
+The first is direction. The pre-trend runs upward while the estimated treatment effect runs downward. Extrapolating the pre-trend forward would predict high-exposure CZs getting relatively worse after August 2025, and instead they got sharply better. The bias therefore works against the finding rather than generating it.
+
+The second is that the trend can be controlled for directly. Allowing exposure to carry its own linear time trend absorbs the differential path and identifies the treatment effect from deviations around it.
+
+```{r trend-control}
+#| label: tbl-trend-control
+#| tbl-cap: "Post-implementation effect with and without an exposure-specific linear time trend."
+# Defined here rather than reused, so this section does not depend on chunks
+# further down the document. The third phase is introduced properly below.
+df_trend <- df_panel |>
+  mutate(post_rule = as.integer(date >= ymd("2026-02-01")),
+         t         = as.numeric(interval(min(date), date) %/% months(1)))
+
+did_notrend <- feols(
+  unemp_rate ~ exposure_pp:post_apr + exposure_pp:post_aug +
+               exposure_pp:post_rule | cz20 + date,
+  data = df_trend, cluster = ~cz20)
+
+did_trend <- feols(
+  unemp_rate ~ exposure_pp:post_apr + exposure_pp:post_aug +
+               exposure_pp:post_rule + exposure_pp:t | cz20 + date,
+  data = df_trend, cluster = ~cz20)
+
+etable(did_notrend, did_trend,
+       headers = c("Baseline", "Trend-controlled"),
+       fitstat = c("n", "r2", "wr2"))
+```
+
+The effect does not weaken. It strengthens, from −0.25 to −0.30 pp per pp, and the *p*-value falls from 9.3e-10 to 2.4e-12. The trend term itself is +0.009 per month (*p* < 0.001), confirming the pre-trend is real rather than noise. In net terms the post-implementation effect moves from −0.22 to −0.35 pp per pp.
+
+The reading is that the naive specification understates the protective effect, because part of it is absorbed by a pre-existing upward drift in high-exposure regions. The baseline is reported as the headline throughout this report because it is the more conservative of the two, but the trend-controlled estimate is the one with the better claim to identification. A reader who prefers the larger estimate has a defensible basis for it.
+
+This does not fully rescue the design. A linear trend is an assumption of its own, and a non-linear differential path would not be absorbed by it. A sensitivity analysis in the style of Rambachan and Roth, which asks how large a violation would have to be before the result disappears, would be the rigorous next step and is beyond what this report does.
 
 ### Robustness of the DiD result
 
@@ -402,7 +481,87 @@ etable(did_both, weighted_did, adjusted_did, placebo_did,
        fitstat = c("n", "r2"))
 ```
 
-The post-August protective effect survives all three checks. Under labor-force weighting it actually gets stronger, moving from −0.29 to −0.44. The smaller post-April announcement effect disappears under labor-force weighting, which means it was being driven by small CZs and not by the bulk of the workforce. The placebo test returns a coefficient of +0.11 with *p* = 0.13, which is not statistically significant at conventional thresholds.
+The post-August protective effect survives all three checks. Under labor-force weighting it gets stronger, moving from −0.24 to −0.32 (*p* < 0.001). Under demographic adjustment it is −0.21 (*p* < 0.001), so it is not an artifact of high-exposure CZs differing in education, race, or income. The placebo test, which assigns a fake January 2025 treatment date and restricts the sample to months before the real announcement, returns +0.10 with *p* = 0.15. That is the result we want from a placebo, since a significant coefficient there would suggest the design was picking up pre-existing divergence rather than the policy.
+
+The announcement-window coefficient behaves differently under weighting. It is +0.03 and insignificant in the baseline, but turns to −0.16 and becomes significant (*p* = 0.005) once each worker rather than each commuting zone counts equally. The two estimates answer different questions, and the gap between them says the announcement window is driven by small commuting zones pulling against large ones. Given that the baseline estimate cannot be distinguished from zero at all, the honest reading is that this analysis does not identify a stable announcement-window effect in either direction, and no part of the interpretation below depends on one.
+
+### The February 2026 ruling
+
+The panel now runs five months past the *Learning Resources* decision, which is enough to estimate a third phase. Leaving it out would not be neutral. A single post-August indicator would pool months when the tariffs were fully in force with months after the Supreme Court had partially restricted them, and would report the average of two policy regimes as though it were one.
+
+```{r did-three-phase}
+#| label: did-three-phase
+df_panel3 <- df_panel |>
+  mutate(post_rule = as.integer(date >= ymd("2026-02-01")))
+
+did_three <- feols(
+  unemp_rate ~ exposure_pp:post_apr + exposure_pp:post_aug +
+               exposure_pp:post_rule | cz20 + date,
+  data = df_panel3, cluster = ~cz20)
+
+etable(did_both, did_three,
+       headers = c("Two events", "Three events"),
+       fitstat = c("n", "r2", "wr2"))
+```
+
+The ruling coefficient is +0.01 pp per pp with *p* = 0.67. The protective effect did not unwind. In net terms the effect moves from −0.22 pp per pp after implementation to −0.20 pp per pp after the ruling, which is a change well inside the noise.
+
+The precision here is worth stating plainly rather than reporting the null and moving on. The standard error on the ruling coefficient is 0.034, so the specification can detect effects of roughly 0.09 pp per pp or larger. What this result rules out is the ruling undoing more than about a third of the implementation effect within five months. It does not establish that the decision had no effect at all, and a longer post-ruling window would be needed for that. A five-month window is also short relative to how quickly firms actually adjust hiring, so a slow unwinding would not yet be visible.
+
+### Spatially-robust standard errors
+
+Clustering at the CZ level treats commuting zones as independent of one another. The global Moran's I of 0.354 reported earlier says they are not. Conley standard errors relax this by letting correlation decay with the distance between CZ centroids. The cutoff is the distance beyond which correlation is assumed to vanish, and since there is no correct value for it, the table reports several. Point estimates are identical across all rows by construction.
+
+```{r did-conley}
+#| label: tbl-conley
+#| tbl-cap: "Post-implementation effect under clustered and Conley standard errors."
+cz_cent <- suppressWarnings(
+  cz_sf |> st_transform(5070) |> st_centroid() |> st_transform(4326))
+xy <- st_coordinates(cz_cent)
+cz_ll_did <- tibble(cz20 = as.character(cz_cent$cz20), lon = xy[, 1], lat = xy[, 2])
+
+df_conley <- df_panel3 |> inner_join(cz_ll_did, by = "cz20")
+did_conley <- feols(
+  unemp_rate ~ exposure_pp:post_apr + exposure_pp:post_aug +
+               exposure_pp:post_rule | cz20 + date,
+  data = df_conley, cluster = ~cz20)
+
+vc <- list("Clustered (CZ)" = NULL, "Conley 100 km" = conley(100),
+           "Conley 200 km" = conley(200), "Conley 500 km" = conley(500))
+
+bind_rows(lapply(names(vc), function(nm) {
+  s <- if (is.null(vc[[nm]])) summary(did_conley) else summary(did_conley, vcov = vc[[nm]])
+  tibble(Inference    = nm,
+         Estimate     = coef(s)[["exposure_pp:post_aug"]],
+         `Std. error` = se(s)[["exposure_pp:post_aug"]],
+         `p-value`    = pvalue(s)[["exposure_pp:post_aug"]])
+})) |>
+  kable(digits = 4)
+```
+
+The standard error roughly doubles as the cutoff widens, from 0.040 clustered to 0.079 at 500 km. The effect still holds at *p* = 0.0015 in the most conservative column. The finding is therefore not an artifact of treating neighbouring commuting zones as independent, which was the main inference concern left open by the earlier draft.
+
+### Does the effect scale linearly with exposure?
+
+Interacting a continuous exposure measure with a post dummy assumes the response is a straight line in the dose, so that moving from 0.5 to 1.0 pp of exposure does the same thing as moving from 2.0 to 2.5 pp. @callaway2024continuous show that when this assumption fails, two-way fixed effects returns a weighted average of effects in which some weights can be negative, and the coefficient then corresponds to no quantity of interest.
+
+I test this directly by splitting CZs into exposure deciles and letting each decile have its own post-August effect, measured against the least-exposed decile. This is a flexible step-function version of the same comparison and requires no additional assumptions.
+
+![Post-August effect by exposure decile, relative to the least-exposed decile. The dashed line is what the linear specification predicts.](output/figures/19_dose_response.png){#fig-dose}
+
+The decile effects are jointly significant (*F* = 4.44, *p* < 0.001), so there is a genuine dose-response rather than a uniform shift. The effects trend downward across the distribution, reaching −0.29 pp in the top decile. The prediction from the linear specification falls inside the 95% confidence interval of every decile, and a quadratic term fitted to the nine estimates is not distinguishable from zero (*p* = 0.33).
+
+This does not reject the linear specification, which is the claim being made. It is not the same as confirming linearity, since the test rests on nine noisy points and has limited power. The two lowest deciles come out positive, though both intervals comfortably include zero. The linear specification is a defensible summary of the dose-response and @fig-dose is the evidence for saying so.
+
+### Robustness to the data vintage
+
+The LAUS series used here was pulled after the annual BLS benchmark revision, which restated 2025. Since the revision lands on the treatment window, it is worth checking directly rather than assuming it washes out.
+
+Month fixed effects already absorb any revision that moved every county by the same amount, so the only threat is a revision correlated with tariff exposure. For each CZ I computed how much the revision changed its own pre-to-post change, then regressed that quantity on exposure.
+
+![Change in each CZ's pre-to-post movement between the two data vintages, plotted against tariff exposure.](output/figures/17_revision_vs_exposure.png){#fig-revision}
+
+The slope is −0.022 with a standard error of 0.014 (*p* = 0.12) and an adjusted R² of 0.003. There is no detectable differential revision by exposure, which is the condition under which the benchmark revision leaves the DiD estimate alone. This is a soft null rather than a precise zero, so the honest statement is that no differential revision is detectable at this sample size, not that the revision was exactly orthogonal to exposure.
 
 ### County-level robustness {#sec-county-robustness}
 
@@ -445,12 +604,20 @@ cz_names <- cz_xwalk |>
             n_counties = n_distinct(county),
             .groups = "drop")
 
+# Simplify BEFORE reprojecting to lon/lat. With sf_use_s2() active, dTolerance
+# on an EPSG:4326 object is interpreted in metres, so the previous
+# st_simplify(dTolerance = 0.01) after transforming was asking for one
+# centimetre of simplification and removed only 3.5% of vertices. Doing it in
+# EPSG:5070, where the units really are metres, cuts 441,011 coordinates to
+# about 35,000. At national zoom 1 km of detail is well under one pixel, and
+# the embedded widget goes from roughly 51 MB to a few MB.
 cz_ll <- cz_sf |>
   inner_join(cz_expo, by = "cz20") |>
   inner_join(cz_lisa |> select(cz20, lisa_label), by = "cz20") |>
   left_join(cz_names, by = "cz20") |>
-  st_transform(4326) |>
-  st_simplify(dTolerance = 0.01, preserveTopology = TRUE)
+  st_transform(5070) |>
+  st_simplify(dTolerance = 1000, preserveTopology = TRUE) |>
+  st_transform(4326)
 
 # Color palettes
 pal_total <- colorNumeric("YlOrRd", domain = cz_ll$exposure_pp)
@@ -550,29 +717,37 @@ leaflet(cz_ll, options = leafletOptions(minZoom = 3, maxZoom = 10)) |>
 
 ## Interpretation
 
-The cross-sectional null and the DiD effect tell a coherent story together. Before the tariffs, high-exposure and low-exposure commuting zones looked the same in their labor markets after controlling for income, education, and race. During the April to August 2025 window, after the tariffs had been announced but before they took effect, high-exposure CZs experienced a small unemployment increase. This is consistent with firms cutting back on hiring while they wait to see what the new supply-chain costs will look like. After implementation, the pattern reversed. High-exposure CZs experienced significantly lower unemployment than low-exposure CZs. This is consistent with the basic protectionist story. When imports become more expensive, domestic manufacturing becomes relatively more competitive, and manufacturing-heavy CZs absorb the resulting production or hold onto workers they would otherwise have let go.
+The cross-sectional null and the DiD effect tell a coherent story together. Before the tariffs, high-exposure and low-exposure commuting zones looked the same in their labor markets after controlling for income, education, and race. During the April to August 2025 window, after the tariffs had been announced but before they took effect, nothing detectable happened. Announcement effects would require firms to act on expected costs before paying them, and this analysis finds no stable evidence that they did.
+
+After implementation the picture changes. High-exposure CZs experienced significantly lower unemployment than low-exposure CZs, the effect scales with the size of the exposure, and it holds under spatially-robust inference. This is consistent with the basic protectionist story. When imports become more expensive, domestic manufacturing becomes relatively more competitive, and manufacturing-heavy CZs absorb the resulting production or hold onto workers they would otherwise have let go.
+
+The February 2026 ruling did not reverse this within the window observed here. That is the more surprising result, since the decision restricted the policy that produced the effect. Two readings are consistent with it. Labor markets may simply adjust more slowly than five months, so that firms which retained workers under the tariffs have not yet revisited that decision. Alternatively the ruling may have been partial enough that the exposure-weighted incentive facing these regions did not change much. Distinguishing between the two would require both a longer post-ruling panel and an exposure measure rebuilt from post-ruling tariff schedules rather than held fixed at its 2025 value, which is beyond what this report can settle.
 
 The bivariate Moran's I result fits this interpretation. Because high-exposure CZs are not located near chronically distressed regions, their regional environments were healthy enough to absorb the post-implementation conditions.
 
 ## Limitations
 
-There are six things worth flagging about the analysis.
+There are seven things worth flagging about the analysis.
 
-First, the 2025 tariffs were designed to protect domestic manufacturing employment. The DiD partially measures the effect of a policy designed to help manufacturing employment, so the estimate captures the intended mechanism rather than validating tariffs as a general welfare policy.
+First and most seriously, parallel pre-trends are rejected. High-exposure commuting zones were on a rising relative unemployment path before the tariffs, at about 0.013 pp per month, and a joint test of the pre-treatment event-study coefficients rejects at *p* < 0.001. This is the identifying assumption of the design, so a reader is entitled to treat every causal statement here with corresponding caution. What keeps the finding standing is that the drift runs opposite to the estimated effect and that controlling for it directly strengthens rather than weakens the result. A linear trend control is itself an assumption, and a differential path that is not linear would not be absorbed by it.
 
-Second, the post-implementation window is short. Only seven months of post-August data enter the analysis. Longer-run effects like consumer price pass-through, trade retaliation, and supply-chain disruption may not have shown up yet.
+Second, the 2025 tariffs were designed to protect domestic manufacturing employment. The DiD partially measures the effect of a policy designed to help manufacturing employment, so the estimate captures the intended mechanism rather than validating tariffs as a general welfare policy.
 
-Third, the February 2026 *Learning Resources v. Trump* ruling is not included as a separate event. The decision was issued in February 2026 itself, so the panel only has one usable post-ruling month. A DiD interaction on a one-month window would have essentially no statistical power. A re-analysis with six or more months of post-ruling data would be the right way to handle this.
+Third, the post-implementation window is still short. Ten months of post-August data enter the analysis. Longer-run effects like consumer price pass-through, trade retaliation, and supply-chain disruption may not have shown up yet.
 
-Fourth, other concurrent policy changes like Federal Reserve monetary policy and immigration enforcement are only absorbed by the date fixed effects to the extent they affect all CZs equally. If they hit some CZs harder than others in ways correlated with exposure, that could bias the estimate.
+Fourth, the post-ruling window is shorter still, at five months. The third-phase coefficient can detect effects of roughly 0.09 pp per pp or larger, so it constrains how much of the implementation effect the ruling could have undone without ruling out a smaller or slower reversal. The exposure measure is also held fixed at its 2025 value throughout, so the third phase tests whether the same regions moved differently after the decision, not whether their tariff burden actually changed. A version that rebuilt exposure from post-ruling schedules would be a sharper test.
 
-Fifth, the exposure measure uses effective tariff rates (Duties divided by CIF). This reflects both the policy and how firms responded to it through exemptions and substitution. The statutory rate change is a cleaner measure of the policy itself but a worse measure of what businesses actually paid.
+Fifth, other concurrent policy changes like Federal Reserve monetary policy and immigration enforcement are only absorbed by the date fixed effects to the extent they affect all CZs equally. If they hit some CZs harder than others in ways correlated with exposure, that could bias the estimate.
 
-Sixth, at finer industry resolutions than NAICS-2, the chapter-based HS to NAICS rule used here would matter more and the full Census HS-10 to NAICS-6 concordance would be the right tool.
+Sixth, the exposure measure uses effective tariff rates (Duties divided by CIF). This reflects both the policy and how firms responded to it through exemptions and substitution. The statutory rate change is a cleaner measure of the policy itself but a worse measure of what businesses actually paid.
+
+Seventh, at finer industry resolutions than NAICS-2, the chapter-based HS to NAICS rule used here would matter more and the full Census HS-10 to NAICS-6 concordance would be the right tool.
 
 ## Future work
 
-There are three natural extensions. The first is identifying the effect of the *Learning Resources* ruling once enough post-ruling data is available, which would complete the three-phase event study the professor originally suggested. The second is a spatial panel error model, or alternatively Conley spatial standard errors, to correct DiD standard errors for the residual spatial autocorrelation that the cluster-robust SEs in this report do not address. The third is the Callaway-Sant'Anna continuous-treatment DiD estimator [@callaway2024continuous], which would be a frontier-econometrics robustness check on the two-way fixed effects specification used here.
+Three extensions were flagged in an earlier draft of this report. Two are now incorporated. Conley spatial standard errors are reported alongside the clustered ones, and the linearity assumption behind the continuous-treatment specification is checked decile by decile. The *Learning Resources* ruling is estimated as a third phase, though on a five-month window rather than the longer one that would settle it.
+
+What remains is worth doing. A spatial panel error model would go further than Conley standard errors by modelling the spatial dependence rather than only correcting inference for it, at the cost of a heavier specification whose CZ fixed effects already absorb much of the time-invariant spatial structure. The full Callaway-Sant'Anna continuous-treatment estimator [@callaway2024continuous] would improve on the decile approximation used here, although it identifies dose-specific effects against genuinely untreated units and only 21 of the 564 commuting zones have effectively zero exposure, so the resulting estimates would be imprecise. The most valuable extension is simply time. Revisiting the third phase once a year of post-ruling data exists would turn a bounded null into a real estimate, and would also allow the exposure measure to be rebuilt from post-ruling tariff schedules.
 
 # Reproducibility
 
@@ -596,8 +771,13 @@ source("R/13_did_robustness.R")
 source("R/14_county_robustness.R")
 source("R/15_leaflet_map.R")
 source("R/16_bivariate_moran.R")
+source("R/17_revision_check.R")     # optional: needs both LAUS vintages
+source("R/18_did_three_phase.R")
+source("R/19_dose_response.R")
 quarto::quarto_render("report.qmd")
 ```
+
+Script 17 compares two vintages of the BLS LAUS file and is the only step that is not reproducible from a single download. It needs the pre-benchmark file saved as `la.data.64.County.2026-05-18.txt` alongside the current one. Skip it and the report still renders, minus @fig-revision.
 
 PIIE and BLS LAUS files (gated by Cloudflare and Akamai respectively) must be downloaded manually into `data/raw/`; instructions are in `README.md`.
 

@@ -4,7 +4,7 @@
 #             August 2025 implementation?
 #
 # Inputs:
-#   data/processed/cz_unemployment_panel.parquet  (CZ x month, Jan 2024 - Mar 2026)
+#   data/processed/cz_unemployment_panel.parquet  (CZ x month, Jan 2024 - Jun 2026)
 #   data/processed/cz_exposure_index.parquet      (CZ-level tariff exposure)
 #
 # Outputs:
@@ -38,7 +38,7 @@ df <- panel |>
 
 # DROP months with sparse coverage. Diagnostic showed:
 #   - Oct 2025 (M10): only 78 of 3,221 counties reported (real BLS data gap)
-#   - Mar 2026: only 3 counties reported (preliminary release)
+#   - Jul 2026: only 3 counties reported (preliminary release)
 # Including either contaminates the panel. We drop by keeping only months
 # with >= 50% CZ coverage.
 n_cz_total <- n_distinct(df$cz20)
@@ -90,9 +90,11 @@ pt_fig <- ggplot(trend_data, aes(date, unemp_rate,
              linetype = "dashed", colour = "grey50") +
   geom_line(linewidth = 0.9) +
   geom_point(size = 1.4) +
-  geom_text(data = event_dates,
-            aes(x = date, y = 6.6, label = label),
-            inherit.aes = FALSE, hjust = -0.05, size = 3, colour = "grey30") +
+  # Stagger the two labels vertically, otherwise April and August 2025 sit close
+  # enough on the x-axis that the text overlaps.
+  geom_text(data = event_dates |> mutate(y_lab = c(6.7, 6.2)),
+            aes(x = date, y = y_lab, label = label),
+            inherit.aes = FALSE, hjust = -0.04, size = 3, colour = "grey30") +
   scale_colour_brewer(palette = "YlOrRd", name = "Exposure quartile") +
   scale_x_date(date_breaks = "3 months", date_labels = "%b %Y") +
   scale_y_continuous(name = "Unemployment rate (%)",
@@ -101,7 +103,7 @@ pt_fig <- ggplot(trend_data, aes(date, unemp_rate,
     title    = "Parallel-trends check: unemployment by tariff exposure quartile",
     subtitle = "Pre-April-2025: lines should track roughly parallel. Post-April-2025: divergence implies a tariff effect.",
     x        = NULL,
-    caption  = "Source: BLS LAUS (Jan 2024 - Mar 2026), aggregated to commuting zones; labor-force-weighted means."
+    caption  = "Source: BLS LAUS (Jan 2024 - Jun 2026), aggregated to commuting zones; labor-force-weighted means."
   ) +
   theme_minimal(base_size = 11) +
   theme(plot.title    = element_text(face = "bold"),

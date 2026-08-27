@@ -66,12 +66,15 @@ cz <- cz_sf |>
 # ---- 2. Reproject for Leaflet -----------------------------------------
 # Leaflet expects WGS84 lat/lon (EPSG:4326). Our analysis polygons are in
 # Albers (EPSG:5070). Reproject just for the map.
-cz_ll <- st_transform(cz, 4326)
-
-# Simplify geometry slightly for snappier browser performance. Tolerance is
-# in degrees here; 0.005 deg ~ 500m, invisible at national zoom but
-# halves file size.
-cz_ll <- st_simplify(cz_ll, dTolerance = 0.005, preserveTopology = TRUE)
+# Simplify FIRST, while still in Albers where the units are actually metres.
+# The comment that used to sit here claimed dTolerance was in degrees, but with
+# sf_use_s2() active it is interpreted in metres on a lon/lat object, so
+# dTolerance = 0.005 was asking for 5 mm and removed almost nothing. Doing it
+# in EPSG:5070 at 1 km cuts 441,011 coordinates to about 35,000, which is
+# invisible at national zoom and is what actually shrinks the file.
+cz_ll <- cz |>
+  st_simplify(dTolerance = 1000, preserveTopology = TRUE) |>
+  st_transform(4326)
 
 cat("Polygons ready for Leaflet:", nrow(cz_ll), "\n")
 

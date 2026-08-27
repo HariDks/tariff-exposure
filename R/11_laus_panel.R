@@ -118,6 +118,21 @@ laus_panel <- laus_panel |>
   filter(date >= study_start)
 cat("Rows after restricting to >= 2024-01:", format(nrow(laus_panel), big.mark=","), "\n")
 
+# ---- 5b. Restrict to the lower 48 --------------------------------------
+# Same exclusion list script 01 uses when building counties_l48.gpkg:
+#   02 Alaska, 15 Hawaii, 60 American Samoa, 66 Guam,
+#   69 Northern Mariana Is., 72 Puerto Rico, 78 US Virgin Is.
+#
+# This has to match, otherwise the panel runs on 598 CZs while every spatial
+# result (Moran's I, LISA, the spatial regressions, all maps) runs on 564.
+# Puerto Rico alone contributes 78 municipios. Islands also have no land
+# neighbours, so contiguity weights and distance-based Conley SEs cannot use
+# them at all. One sample everywhere is the defensible choice.
+non_contig <- c("02", "15", "60", "66", "69", "72", "78")
+laus_panel <- laus_panel |>
+  filter(!str_sub(geoid, 1, 2) %in% non_contig)
+cat("Rows after lower-48 restriction:", format(nrow(laus_panel), big.mark=","), "\n")
+
 # ---- 6. Aggregate counties -> CZ ---------------------------------------
 # CZ rate = sum(county unemployed) / sum(county labor force), per month.
 cz_xwalk <- read_csv(

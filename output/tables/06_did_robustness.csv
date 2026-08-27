@@ -1,8 +1,8 @@
 "model","term","estimate","std.error","p.value"
-"Baseline (from R/12)","exposure_pp:post_apr",0.0876151071383561,0.0433305412066827,0.0436469874829884
-"Baseline (from R/12)","exposure_pp:post_aug",-0.291248871220303,0.0492887134519596,5.96259144274401e-09
-"(1) Weighted by labor force","exposure_pp:post_apr",-0.0668868335658241,0.101516933900342,0.510246273769525
-"(1) Weighted by labor force","exposure_pp:post_aug",-0.437167681329403,0.0927245834959245,3.05544133739995e-06
-"(2) Demographic-adjusted","exposure_pp:post_apr",0.087615107138356,0.0433351604211522,0.0436693320836314
-"(2) Demographic-adjusted","exposure_pp:post_aug",-0.259594700317517,0.0518482323933454,7.41373773319407e-07
-"(3) Placebo (fake Jan 2025 date, pre-treatment sample only)","exposure_pp:post_placebo",0.107802630811701,0.070703040400669,0.127889440958652
+"Baseline (from R/12)","exposure_pp:post_apr",0.0344038503618646,0.0403920880637624,0.394716530936429
+"Baseline (from R/12)","exposure_pp:post_aug",-0.244977502923705,0.0426720245187725,1.54057242209711e-08
+"(1) Weighted by labor force","exposure_pp:post_apr",-0.156241184172727,0.0555193388804124,0.00506123334860187
+"(1) Weighted by labor force","exposure_pp:post_aug",-0.322721917551441,0.064955127940416,8.96911216798476e-07
+"(2) Demographic-adjusted","exposure_pp:post_apr",0.0344038503618632,0.0403957999463939,0.394759943726304
+"(2) Demographic-adjusted","exposure_pp:post_aug",-0.207709287684494,0.0448222677143371,4.45942690244527e-06
+"(3) Placebo (fake Jan 2025 date, pre-treatment sample only)","exposure_pp:post_placebo",0.100613326882166,0.0700269824077099,0.151336146862493
