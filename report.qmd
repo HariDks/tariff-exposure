@@ -210,7 +210,7 @@ The choice of classification method changes the visual story (@fig-classificatio
 
 ![Three classifications of the same exposure data, side by side.](output/figures/03a_classification_comparison.png){#fig-classification}
 
-The sector decomposition (@fig-dominant-sector) shows manufacturing is the dominant exposure driver in 538 of the 564 CZs. Agriculture is dominant in 60 CZs, mostly in the Great Plains corn belt and at food-processing centers like Storm Lake, IA and Dodge City, KS.
+The sector decomposition (@fig-dominant-sector) shows manufacturing is the dominant exposure driver in 516 of the 564 CZs. Agriculture is dominant in the other 48, mostly in the Great Plains corn belt and at food-processing centers like Storm Lake, IA and Dodge City, KS.
 
 ![Dominant tariffed sector by CZ.](output/figures/03c_dominant_sector.png){#fig-dominant-sector}
 
